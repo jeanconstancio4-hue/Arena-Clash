@@ -99,6 +99,25 @@ jobs:
           version/name="0.1.0"
           EOF
 
+      - name: Enable Android ETC2/ASTC texture compression
+        shell: bash
+        run: |
+          python3 - "$PROJECT_DIR/project.godot" <<'PY'
+          import pathlib, re, sys
+          path = pathlib.Path(sys.argv[1])
+          text = path.read_text()
+          key = "textures/vram_compression/import_etc2_astc"
+          pattern = re.compile(r"(?m)^" + re.escape(key) + r"\\s*=.*$")
+          if pattern.search(text):
+              text = pattern.sub(key + "=true", text)
+          elif re.search(r"(?m)^\\[rendering\\]\\s*$", text):
+              text = re.sub(r"(?m)^(\\[rendering\\]\\s*)$", r"\\1\\n" + key + "=true", text, count=1)
+          else:
+              text += "\\n[rendering]\\n" + key + "=true\\n"
+          path.write_text(text)
+          print("Configuração Android ETC2/ASTC ativada em project.godot")
+          PY
+
       - name: Import Godot project
         run: godot --headless --editor --path "$PROJECT_DIR" --quit
 
