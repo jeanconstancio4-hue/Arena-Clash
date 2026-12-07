@@ -142,6 +142,37 @@ jobs:
           test -d "$ANDROID_SDK_ROOT/build-tools/34.0.0"
           test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
           test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
+      - name: Force landscape orientation for Android
+        shell: bash
+        run: |
+          python3 - "$PROJECT_DIR/project.godot" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          lines = path.read_text(encoding="utf-8").splitlines()
+          section = "[display]"
+          key = "window/handheld/orientation"
+          indexes = [i for i, line in enumerate(lines) if line.strip() == section]
+          if indexes:
+              start = indexes[0]
+              end = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+              found = False
+              for i in range(start + 1, end):
+                  if lines[i].split("=", 1)[0].strip() == key:
+                      lines[i] = key + "=0"
+                      found = True
+                      break
+              if not found:
+                  lines.insert(start + 1, key + "=0")
+          else:
+              if lines and lines[-1].strip():
+                  lines.append("")
+              lines.extend([section, key + "=0"])
+          path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("Orientação Android definida como landscape (0).")
+          PY
+
       - name: Import Godot project
         run: godot --verbose --headless --editor --path "$PROJECT_DIR" --quit
 
