@@ -24,7 +24,8 @@ func _toggle_gamepad() -> void:
 	InputSetup.set_gamepad_enabled(not InputSetup.gamepad_enabled)
 
 func _slot(i: int) -> Vector2:
-	return Vector2(320.0 + (i % 3) * 320.0, 300.0 + floori(float(i) / 3.0) * 260.0)
+	# Mantém as duas fileiras acima dos controles inferiores.
+	return Vector2(320.0 + (i % 3) * 320.0, 285.0 + floori(float(i) / 3.0) * 210.0)
 
 func _ready() -> void:
 	roster = CharacterData.roster()
@@ -71,7 +72,6 @@ func _process(delta: float) -> void:
 		if Input.is_action_just_pressed("p1_punch") or Input.is_action_just_pressed("p1_jump"):
 			_confirm_player(0)
 	elif not cpu and not locked[1]:
-		# Os mesmos botões da tela passam a controlar o segundo jogador.
 		if Input.is_action_just_pressed("p1_left") or Input.is_action_just_pressed("p2_left"):
 			cur[1] = (cur[1] + roster.size() - 1) % roster.size()
 		if Input.is_action_just_pressed("p1_right") or Input.is_action_just_pressed("p2_right"):
@@ -91,12 +91,12 @@ func _input(e: InputEvent) -> void:
 		if cpu or locked[1]:
 			return
 		player = 1
-	var p: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * e.position
+	# Converte o toque pela transformação real do CanvasItem, incluindo stretch.
+	var p: Vector2 = get_global_transform_with_canvas().affine_inverse() * e.position
 	for i in roster.size():
 		var c := _slot(i)
 		var card := Rect2(c.x - 130.0, c.y - 140.0, 260.0, 200.0)
 		if card.has_point(p):
-			# Tocar no cartão apenas destaca o lutador; CONFIRMAR trava a escolha.
 			cur[player] = i
 			get_viewport().set_input_as_handled()
 			return
