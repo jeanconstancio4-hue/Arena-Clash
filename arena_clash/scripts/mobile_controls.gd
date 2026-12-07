@@ -64,7 +64,7 @@ func setup_fight() -> void:
 func setup_select(on_cpu_toggle: Callable, on_gamepad_toggle: Callable) -> void:
 	add_action_button("◀", "p1_left", Vector2(300, 580), Vector2(100, 76))
 	add_action_button("▶", "p1_right", Vector2(410, 580), Vector2(100, 76))
- 	add_action_button("CONFIRMAR", "p1_punch", Vector2(790, 580), Vector2(160, 76))
+	add_action_button("CONFIRMAR", "p1_punch", Vector2(790, 580), Vector2(160, 76))
 	add_callback_button("CPU ON/OFF", on_cpu_toggle, Vector2(1000, 580), Vector2(190, 76))
 	add_callback_button("CONTROLE BT: ON", on_gamepad_toggle, Vector2(24, 150), Vector2(240, 64))
 
