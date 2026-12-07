@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'arena_clash_android_teste.zip'
+      - 'arena_clash/**'
       - '.github/workflows/build-android.yml'
 
 permissions:
@@ -64,6 +65,9 @@ jobs:
             exit 1
           fi
           PROJECT_DIR="$(realpath "$(dirname "$PROJECT_FILE")")"
+          if [ -d "arena_clash" ]; then
+            cp -a arena_clash/. "$PROJECT_DIR"/
+          fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Configure Android export
