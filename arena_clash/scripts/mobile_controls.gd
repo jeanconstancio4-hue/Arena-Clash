@@ -15,6 +15,14 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(root)
 
+func _transparent_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.06, 0.1, 0.22)
+	style.border_color = Color(1, 1, 1, 0.38)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(18)
+	return style
+
 func add_action_button(label: String, action: String, pos: Vector2, size: Vector2 = Vector2(88, 76)) -> void:
 	var b := Button.new()
 	b.text = label
@@ -23,7 +31,10 @@ func add_action_button(label: String, action: String, pos: Vector2, size: Vector
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_theme_font_size_override("font_size", 24)
-	b.modulate = Color(1, 1, 1, 0.78)
+	b.modulate = Color(1, 1, 1, 0.55)
+	b.add_theme_stylebox_override("normal", _transparent_style())
+	b.add_theme_stylebox_override("hover", _transparent_style())
+	b.add_theme_stylebox_override("pressed", _transparent_style())
 	root.add_child(b)
 	actions.append(action)
 	control_regions.append({"action": action, "rect": Rect2(pos, size)})
@@ -41,14 +52,14 @@ func add_callback_button(label: String, callback: Callable, pos: Vector2, size: 
 	return b
 
 func setup_fight() -> void:
-	add_action_button("◀", "p1_left", Vector2(28, 590), Vector2(82, 82))
-	add_action_button("▶", "p1_right", Vector2(116, 590), Vector2(82, 82))
-	add_action_button("PULO", "p1_jump", Vector2(218, 590), Vector2(88, 82))
-	add_action_button("DEF", "p1_block", Vector2(316, 590), Vector2(82, 82))
-	add_action_button("SOC", "p1_punch", Vector2(890, 590), Vector2(82, 82))
-	add_action_button("CHU", "p1_kick", Vector2(988, 590), Vector2(82, 82))
-	add_action_button("ESP", "p1_special", Vector2(1086, 590), Vector2(82, 82))
-	add_action_button("ESQ", "p1_dodge", Vector2(1184, 590), Vector2(82, 82))
+	# Dois botões transparentes de movimento à esquerda.
+	add_action_button("◀", "p1_left", Vector2(42, 548), Vector2(112, 112))
+	add_action_button("▶", "p1_right", Vector2(170, 548), Vector2(112, 112))
+	# Quatro botões de combate à direita.
+	add_action_button("SOCO", "p1_punch", Vector2(878, 550), Vector2(104, 104))
+	add_action_button("CHUTE", "p1_kick", Vector2(1000, 550), Vector2(104, 104))
+	add_action_button("ESPECIAL", "p1_special", Vector2(1122, 550), Vector2(118, 104))
+	add_action_button("OUTRO", "p1_block", Vector2(1000, 432), Vector2(104, 96))
 
 func setup_select(on_cpu_toggle: Callable, on_gamepad_toggle: Callable) -> void:
 	add_action_button("◀", "p1_left", Vector2(300, 580), Vector2(100, 76))
