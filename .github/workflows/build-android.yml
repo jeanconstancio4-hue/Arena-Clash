@@ -28,6 +28,21 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
+      - name: Configure Godot Android export environment
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "/usr/local/lib/android/sdk"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
       - name: Download and install Godot 4.3
         shell: bash
         run: |
@@ -90,7 +105,7 @@ jobs:
       - name: Export APK
         run: |
           mkdir -p "$PROJECT_DIR/build"
-          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/ArenaClash.apk"
+          godot --verbose --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/ArenaClash.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
