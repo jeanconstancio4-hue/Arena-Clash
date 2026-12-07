@@ -95,6 +95,7 @@ jobs:
           architectures/x86_64=false
           package/unique_name="com.arenaclash.game"
           package/name="Arena Clash"
+          package/signed=true
           version/code=1
           version/name="0.1.0"
           EOF
@@ -128,7 +129,7 @@ jobs:
                   lines.append("")
               lines.extend([section, key + "=true"])
 
-          path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          path.write_text("\n".join(lines) + "\n", encoding="utf-8")
           check = path.read_text(encoding="utf-8")
           if "[rendering]" not in check or key + "=true" not in check:
               raise SystemExit("Falha ao ativar ETC2/ASTC no project.godot")
@@ -141,13 +142,13 @@ jobs:
           test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
           test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
       - name: Import Godot project
-        run: godot --headless --editor --path "$PROJECT_DIR" --quit
+        run: godot --verbose --headless --editor --path "$PROJECT_DIR" --quit
 
       - name: Export APK
         run: |
           echo "Validando exportação Android com Godot 4.3"
           mkdir -p "$PROJECT_DIR/build"
-          godot --verbose --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/ArenaClash.apk"
+          godot --verbose --headless --editor --path "$PROJECT_DIR" --quit --export-debug "Android" "$PROJECT_DIR/build/ArenaClash.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
