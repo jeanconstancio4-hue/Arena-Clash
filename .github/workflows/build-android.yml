@@ -145,6 +145,7 @@ jobs:
 
       - name: Export APK
         run: |
+          echo "Validando exportação Android com Godot 4.3"
           mkdir -p "$PROJECT_DIR/build"
           godot --verbose --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/ArenaClash.apk"
 
