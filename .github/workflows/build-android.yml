@@ -103,21 +103,43 @@ jobs:
         shell: bash
         run: |
           python3 - "$PROJECT_DIR/project.godot" <<'PY'
-          import pathlib, re, sys
-          path = pathlib.Path(sys.argv[1])
-          text = path.read_text()
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          lines = path.read_text(encoding="utf-8").splitlines()
+          section = "[rendering]"
           key = "textures/vram_compression/import_etc2_astc"
-          pattern = re.compile(r"(?m)^" + re.escape(key) + r"\\s*=.*$")
-          if pattern.search(text):
-              text = pattern.sub(key + "=true", text)
-          elif re.search(r"(?m)^\\[rendering\\]\\s*$", text):
-              text = re.sub(r"(?m)^(\\[rendering\\]\\s*)$", r"\\1\\n" + key + "=true", text, count=1)
+          section_indexes = [i for i, line in enumerate(lines) if line.strip() == section]
+
+          if section_indexes:
+              index = section_indexes[0]
+              end = next((i for i in range(index + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+              found = False
+              for i in range(index + 1, end):
+                  if lines[i].split("=", 1)[0].strip() == key:
+                      lines[i] = key + "=true"
+                      found = True
+                      break
+              if not found:
+                  lines.insert(index + 1, key + "=true")
           else:
-              text += "\\n[rendering]\\n" + key + "=true\\n"
-          path.write_text(text)
-          print("Configuração Android ETC2/ASTC ativada em project.godot")
+              if lines and lines[-1].strip():
+                  lines.append("")
+              lines.extend([section, key + "=true"])
+
+          path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          check = path.read_text(encoding="utf-8")
+          if "[rendering]" not in check or key + "=true" not in check:
+              raise SystemExit("Falha ao ativar ETC2/ASTC no project.godot")
+          print("ETC2/ASTC confirmado em project.godot")
           PY
 
+          echo "Android SDK: $ANDROID_SDK_ROOT"
+          test -d "$ANDROID_SDK_ROOT/platform-tools"
+          test -d "$ANDROID_SDK_ROOT/build-tools/34.0.0"
+          test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
       - name: Import Godot project
         run: godot --headless --editor --path "$PROJECT_DIR" --quit
 
