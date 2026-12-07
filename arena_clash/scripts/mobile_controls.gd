@@ -11,9 +11,24 @@ var game_over_buttons: Array[Button] = []
 
 func _ready() -> void:
 	root = Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	root.position = Vector2.ZERO
+	root.size = DESIGN_SIZE
+	root.pivot_offset = Vector2.ZERO
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(root)
+	_fit_root()
+	get_viewport().size_changed.connect(_fit_root)
+
+func _fit_root() -> void:
+	if root == null:
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	root.position = Vector2.ZERO
+	root.size = DESIGN_SIZE
+	root.scale = viewport_size / DESIGN_SIZE
 
 func _transparent_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -45,17 +60,14 @@ func add_callback_button(label: String, callback: Callable, pos: Vector2, size: 
 	b.position = pos
 	b.size = size
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 20)
 	b.modulate = Color(1, 1, 1, 0.9)
 	b.pressed.connect(callback)
 	root.add_child(b)
 	return b
 
 func setup_fight() -> void:
-	# Dois botões transparentes de movimento à esquerda.
 	add_action_button("◀", "p1_left", Vector2(42, 548), Vector2(112, 112))
 	add_action_button("▶", "p1_right", Vector2(170, 548), Vector2(112, 112))
-	# Quatro botões de combate à direita.
 	add_action_button("SOCO", "p1_punch", Vector2(878, 550), Vector2(104, 104))
 	add_action_button("CHUTE", "p1_kick", Vector2(1000, 550), Vector2(104, 104))
 	add_action_button("ESPECIAL", "p1_special", Vector2(1122, 550), Vector2(118, 104))
@@ -76,10 +88,7 @@ func show_game_over(on_rematch: Callable, on_back: Callable) -> void:
 	game_over_buttons.append(add_callback_button("SELEÇÃO", on_back, Vector2(650, 485), Vector2(190, 72)))
 
 func _to_design_position(screen_position: Vector2) -> Vector2:
-	var local := root.get_global_transform_with_canvas().affine_inverse() * screen_position
-	var scale_x := DESIGN_SIZE.x / maxf(root.size.x, 1.0)
-	var scale_y := DESIGN_SIZE.y / maxf(root.size.y, 1.0)
-	return Vector2(local.x * scale_x, local.y * scale_y)
+	return root.get_global_transform_with_canvas().affine_inverse() * screen_position
 
 func _action_at(screen_position: Vector2) -> String:
 	var p := _to_design_position(screen_position)
@@ -95,11 +104,13 @@ func _input(event: InputEvent) -> void:
 			if action != "":
 				touch_actions[event.index] = action
 				Input.action_press(action)
+				get_viewport().set_input_as_handled()
 		else:
 			if touch_actions.has(event.index):
 				var action: String = touch_actions[event.index]
 				touch_actions.erase(event.index)
 				_release_if_unused(action)
+				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and not OS.has_feature("mobile") and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			mouse_action = _action_at(event.position)
