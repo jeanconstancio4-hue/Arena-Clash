@@ -63,12 +63,13 @@ jobs:
             echo "project.godot não encontrado dentro do ZIP."
             exit 1
           fi
-          echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> "$GITHUB_ENV"
+          PROJECT_DIR="$(realpath "$(dirname "$PROJECT_FILE")")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Configure Android export
         shell: bash
         run: |
-          cat > "$PROJECT_DIR/export_presets.cfg" <<'EOF'
+          cat > "$PROJECT_DIR/export_presets.cfg" <<EOF
           [preset.0]
           name="Android"
           platform="Android"
@@ -78,7 +79,7 @@ jobs:
           export_filter="all_resources"
           include_filter=""
           exclude_filter=""
-          export_path="build/ArenaClash.apk"
+          export_path="$PROJECT_DIR/build/ArenaClash.apk"
           encryption_include_filters=""
           encryption_exclude_filters=""
           encrypt_pck=false
@@ -148,7 +149,10 @@ jobs:
         run: |
           echo "Validando exportação Android com Godot 4.3"
           mkdir -p "$PROJECT_DIR/build"
-          godot --verbose --headless --editor --path "$PROJECT_DIR" --quit --export-debug "Android" "$PROJECT_DIR/build/ArenaClash.apk"
+          test -d "$PROJECT_DIR/build"
+          echo "Destino absoluto: $PROJECT_DIR/build/ArenaClash.apk"
+          godot --verbose --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/ArenaClash.apk"
+          test -s "$PROJECT_DIR/build/ArenaClash.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
