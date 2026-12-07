@@ -177,6 +177,47 @@ jobs:
           print("Orientação Android definida como landscape (0).")
           PY
 
+
+      - name: Make Android viewport fill the full screen
+        shell: bash
+        run: |
+          python3 - "$PROJECT_DIR/project.godot" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          lines = path.read_text(encoding="utf-8").splitlines()
+          section = "[display]"
+          values = {
+              "window/stretch/mode": '"canvas_items"',
+              "window/stretch/aspect": '"ignore"',
+          }
+          indexes = [i for i, line in enumerate(lines) if line.strip() == section]
+          if indexes:
+              start = indexes[0]
+              end = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+              for key, value in values.items():
+                  found = False
+                  for i in range(start + 1, end):
+                      if lines[i].split("=", 1)[0].strip() == key:
+                          lines[i] = f"{key}={value}"
+                          found = True
+                          break
+                  if not found:
+                      lines.insert(end, f"{key}={value}")
+                      end += 1
+          else:
+              if lines and lines[-1].strip():
+                  lines.append("")
+              lines.append(section)
+              lines.extend(f"{key}={value}" for key, value in values.items())
+          path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          check = path.read_text(encoding="utf-8")
+          if 'window/stretch/mode="canvas_items"' not in check or 'window/stretch/aspect="ignore"' not in check:
+              raise SystemExit("Falha ao configurar tela cheia no Android")
+          print("Viewport Android configurado para ocupar toda a tela.")
+          PY
+
       - name: Import Godot project
         run: godot --verbose --headless --editor --path "$PROJECT_DIR" --quit
 
