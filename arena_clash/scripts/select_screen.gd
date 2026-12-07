@@ -4,7 +4,6 @@ signal start_requested(a: int, b: int, cpu: bool)
 
 const FIGHTER := preload("res://scenes/fighter.tscn")
 const MOBILE := preload("res://scripts/mobile_controls.gd")
-const DESIGN_SIZE := Vector2(1280.0, 720.0)
 
 var roster: Array = []
 var cur := [0, 1]
@@ -19,8 +18,7 @@ func _toggle_cpu() -> void:
 		return
 	cpu = not cpu
 	locked[1] = false
-	if cpu:
-		cur[1] = -1
+	cur[1] = -1 if cpu else ((cur[0] + 1) % roster.size())
 
 func _toggle_gamepad() -> void:
 	InputSetup.set_gamepad_enabled(not InputSetup.gamepad_enabled)
@@ -35,7 +33,7 @@ func _ready() -> void:
 	var mobile = MOBILE.new()
 	add_child(mobile)
 	mobile.setup_select(_toggle_cpu, _toggle_gamepad)
-	for i in 6:
+	for i in roster.size():
 		var f: Fighter = FIGHTER.instantiate()
 		f.preview = true
 		f.data = roster[i]
@@ -45,8 +43,6 @@ func _ready() -> void:
 		previews.append(f)
 
 func _choose_cpu_opponent() -> void:
-	# A CPU nunca reserva um personagem antes do jogador escolher.
-	# Depois da escolha, recebe outro lutador, diferente do P1.
 	cur[1] = (cur[0] + 1) % roster.size()
 	locked[1] = true
 
@@ -54,8 +50,11 @@ func _confirm_player(p: int) -> void:
 	if done or locked[p]:
 		return
 	locked[p] = true
-	if p == 0 and cpu:
-		_choose_cpu_opponent()
+	if p == 0:
+		if cpu:
+			_choose_cpu_opponent()
+		elif cur[1] == cur[0]:
+			cur[1] = (cur[0] + 1) % roster.size()
 	if locked[0] and locked[1]:
 		done = true
 		start_requested.emit(cur[0], cur[1], cpu)
@@ -71,14 +70,13 @@ func _process(delta: float) -> void:
 			cur[0] = (cur[0] + 1) % roster.size()
 		if Input.is_action_just_pressed("p1_punch") or Input.is_action_just_pressed("p1_jump"):
 			_confirm_player(0)
-		if Input.is_action_just_pressed("p1_kick"):
-			cur[0] = (cur[0] + roster.size() - 1) % roster.size()
-	if not cpu and locked[0] and not locked[1]:
-		if Input.is_action_just_pressed("p2_left"):
+	elif not cpu and not locked[1]:
+		# Os mesmos botões da tela passam a controlar o segundo jogador.
+		if Input.is_action_just_pressed("p1_left") or Input.is_action_just_pressed("p2_left"):
 			cur[1] = (cur[1] + roster.size() - 1) % roster.size()
-		if Input.is_action_just_pressed("p2_right"):
+		if Input.is_action_just_pressed("p1_right") or Input.is_action_just_pressed("p2_right"):
 			cur[1] = (cur[1] + 1) % roster.size()
-		if Input.is_action_just_pressed("p2_punch") or Input.is_action_just_pressed("p2_jump"):
+		if Input.is_action_just_pressed("p1_punch") or Input.is_action_just_pressed("p1_jump") or Input.is_action_just_pressed("p2_punch") or Input.is_action_just_pressed("p2_jump"):
 			_confirm_player(1)
 	for i in previews.size():
 		var f: Fighter = previews[i]
@@ -86,15 +84,20 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _input(e: InputEvent) -> void:
-	if done or not (e is InputEventScreenTouch) or not e.pressed or locked[0]:
+	if done or not (e is InputEventScreenTouch) or not e.pressed:
 		return
+	var player := 0
+	if locked[0]:
+		if cpu or locked[1]:
+			return
+		player = 1
 	var p: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * e.position
 	for i in roster.size():
 		var c := _slot(i)
 		var card := Rect2(c.x - 130.0, c.y - 140.0, 260.0, 200.0)
 		if card.has_point(p):
-			cur[0] = i
-			_confirm_player(0)
+			# Tocar no cartão apenas destaca o lutador; CONFIRMAR trava a escolha.
+			cur[player] = i
 			get_viewport().set_input_as_handled()
 			return
 
@@ -108,7 +111,10 @@ func _draw() -> void:
 	for i in 18:
 		draw_rect(Rect2(0, i * 40 + fmod(t * 20.0, 40.0), 1280, 2), Color("14143a"))
 	UiText.txt(self, Vector2(640, 90), "ARENA CLASH", 72, Color("ffd020"), 1)
-	UiText.txt(self, Vector2(640, 128), "TOQUE NO LUTADOR OU USE ◀ ▶ E CONFIRMAR", 22, Color("c0c8ff"), 1)
+	var instruction := "ESCOLHA O LUTADOR E TOQUE EM CONFIRMAR"
+	if locked[0] and not cpu and not locked[1]:
+		instruction = "JOGADOR 2: ESCOLHA O LUTADOR E CONFIRME"
+	UiText.txt(self, Vector2(640, 128), instruction, 22, Color("c0c8ff"), 1)
 	for i in roster.size():
 		var c := _slot(i)
 		var r := Rect2(c.x - 130, c.y - 140, 260, 200)
@@ -117,17 +123,11 @@ func _draw() -> void:
 		if cur[0] == i:
 			var col := Color("40a0ff")
 			draw_rect(r.grow(5), col, false, 5.0)
-			if locked[0]:
-				UiText.txt(self, Vector2(c.x, c.y - 114), "P1 OK", 20, col, 1)
-			else:
-				UiText.txt(self, Vector2(c.x, c.y - 114), "P1", 20, col, 1)
+			UiText.txt(self, Vector2(c.x, c.y - 114), "P1 OK" if locked[0] else "P1", 20, col, 1)
 		if cur[1] == i:
 			var col2 := Color("ff4040")
 			draw_rect(r.grow(10), col2, false, 4.0)
-			if locked[1]:
-				UiText.txt(self, Vector2(c.x, c.y + 78), "CPU" if cpu else "P2 OK", 18, col2, 1)
-			else:
-				UiText.txt(self, Vector2(c.x, c.y + 78), "P2", 18, col2, 1)
+			UiText.txt(self, Vector2(c.x, c.y + 78), "CPU" if cpu and locked[1] else ("P2 OK" if locked[1] else "P2"), 18, col2, 1)
 		UiText.txt(self, Vector2(c.x, c.y + 36), roster[i].name, 26, Color.WHITE, 1)
 		UiText.txt(self, Vector2(c.x, c.y + 54), roster[i].title, 14, Color("a0a8d0"), 1)
 	UiText.txt(self, Vector2(640, 685), "MODO: %s  ·  CONTROLE BT: %s" % ["CPU" if cpu else "2 JOGADORES", "ATIVO" if InputSetup.gamepad_enabled else "DESATIVADO"], 20, Color("40e0ff"), 1)
