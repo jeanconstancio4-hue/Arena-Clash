@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 func _input(e: InputEvent) -> void:
 	if done or not (e is InputEventScreenTouch) or not e.pressed or locked[0]:
 		return
-	var p := get_viewport().get_canvas_transform().affine_inverse() * e.position
+	var p: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * e.position
 	for i in roster.size():
 		var c := _slot(i)
 		var card := Rect2(c.x - 130.0, c.y - 140.0, 260.0, 200.0)
