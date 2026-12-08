@@ -25,6 +25,7 @@ func _toggle_cpu() -> void:
 	cur[1] = -1 if cpu else _next_on_page(cur[0])
 	if not cpu:
 		page = int(cur[1] / PAGE_SIZE)
+	_update_preview_positions()
 	queue_redraw()
 
 func _toggle_gamepad() -> void:
@@ -43,11 +44,14 @@ func _change_page(direction: int) -> void:
 	page = posmod(page + direction, _page_count())
 	var player := 0 if not locked[0] else 1
 	if player == 1 and (cpu or locked[1]):
+		_update_preview_positions()
+		queue_redraw()
 		return
 	var start := page * PAGE_SIZE
 	var end := mini(start + PAGE_SIZE, roster.size())
 	if cur[player] < start or cur[player] >= end:
 		cur[player] = start
+	_update_preview_positions()
 	queue_redraw()
 
 func _previous_page() -> void:
