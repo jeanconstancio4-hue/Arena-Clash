@@ -73,34 +73,36 @@ jobs:
           # Add clear, large page-navigation arrows to the character selection screen.
           python3 - "$PROJECT_DIR" <<'PY'
           from pathlib import Path
+          import re
           import sys
 
           root = Path(sys.argv[1])
           controls = root / "scripts/mobile_controls.gd"
-          source = controls.read_text(encoding="utf-8")
-          old_buttons = (
-              '\tadd_callback_button("PÁG. ANTERIOR", on_prev_page, Vector2(500, 580), Vector2(150, 76))\\n'
-              '\tadd_callback_button("PÁG. SEGUINTE", on_next_page, Vector2(660, 580), Vector2(150, 76))'
-          )
-          new_buttons = (
-              '\tvar prev_page_button := add_callback_button("◀", on_prev_page, Vector2(24, 310), Vector2(104, 112))\\n'
-              '\tprev_page_button.add_theme_font_size_override("font_size", 52)\\n'
-              '\tprev_page_button.tooltip_text = "Página anterior"\\n'
-              '\tvar next_page_button := add_callback_button("▶", on_next_page, Vector2(1152, 310), Vector2(104, 112))\\n'
-              '\tnext_page_button.add_theme_font_size_override("font_size", 52)\\n'
-              '\tnext_page_button.tooltip_text = "Próxima página"'
-          )
-          if old_buttons not in source:
-              raise SystemExit("Não foi possível localizar os botões de paginação originais.")
-          controls.write_text(source.replace(old_buttons, new_buttons), encoding="utf-8")
+          lines = controls.read_text(encoding="utf-8").splitlines()
+          prev = next((i for i, line in enumerate(lines) if "add_callback_button" in line and "on_prev_page" in line), None)
+          nxt = next((i for i, line in enumerate(lines) if "add_callback_button" in line and "on_next_page" in line), None)
+          if prev is None or nxt is None:
+              raise SystemExit("Não encontrei as funções de navegação on_prev_page/on_next_page em mobile_controls.gd")
+          indent = re.match(r"\\s*", lines[prev]).group(0)
+          lines[prev] = indent + 'var prev_page_button := add_callback_button("◀", on_prev_page, Vector2(24, 310), Vector2(104, 112))'
+          lines[prev + 1:prev + 1] = [
+              indent + 'prev_page_button.add_theme_font_size_override("font_size", 52)',
+              indent + 'prev_page_button.tooltip_text = "Página anterior"',
+          ]
+          if nxt > prev:
+              nxt += 2
+          indent_next = re.match(r"\\s*", lines[nxt]).group(0)
+          lines[nxt] = indent_next + 'var next_page_button := add_callback_button("▶", on_next_page, Vector2(1152, 310), Vector2(104, 112))'
+          lines[nxt + 1:nxt + 1] = [
+              indent_next + 'next_page_button.add_theme_font_size_override("font_size", 52)',
+              indent_next + 'next_page_button.tooltip_text = "Próxima página"',
+          ]
+          controls.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
 
           selection = root / "scripts/select_screen.gd"
           source = selection.read_text(encoding="utf-8")
-          old_hint = 'UiText.txt(self, Vector2(1240, 116), "TAB OU LB/RB: TROCAR PÁGINA", 14, Color("a0a8d0"), 2)'
-          new_hint = 'UiText.txt(self, Vector2(1240, 116), "USE AS SETAS PARA TROCAR", 14, Color("a0a8d0"), 2)'
-          if old_hint not in source:
-              raise SystemExit("Não foi possível localizar a instrução de paginação.")
-          selection.write_text(source.replace(old_hint, new_hint), encoding="utf-8")
+          source = source.replace("TAB OU LB/RB: TROCAR PÁGINA", "USE AS SETAS PARA TROCAR")
+          selection.write_text(source, encoding="utf-8")
           print("Setas de navegação entre páginas aplicadas.")
           PY
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
