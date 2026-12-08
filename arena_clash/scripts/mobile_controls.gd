@@ -60,7 +60,11 @@ func add_callback_button(label: String, callback: Callable, pos: Vector2, size: 
 	b.position = pos
 	b.size = size
 	b.focus_mode = Control.FOCUS_NONE
-	b.modulate = Color(1, 1, 1, 0.9)
+	b.add_theme_font_size_override("font_size", 22)
+	b.modulate = Color(1, 1, 1, 0.92)
+	b.add_theme_stylebox_override("normal", _transparent_style())
+	b.add_theme_stylebox_override("hover", _transparent_style())
+	b.add_theme_stylebox_override("pressed", _transparent_style())
 	b.pressed.connect(callback)
 	root.add_child(b)
 	return b
@@ -73,12 +77,16 @@ func setup_fight() -> void:
 	add_action_button("ESPECIAL", "p1_special", Vector2(1122, 550), Vector2(118, 104))
 	add_action_button("OUTRO", "p1_block", Vector2(1000, 432), Vector2(104, 96))
 
-func setup_select(on_cpu_toggle: Callable, on_gamepad_toggle: Callable) -> void:
-	add_action_button("◀", "p1_left", Vector2(300, 580), Vector2(100, 76))
-	add_action_button("▶", "p1_right", Vector2(410, 580), Vector2(100, 76))
-	add_action_button("CONFIRMAR", "p1_punch", Vector2(790, 580), Vector2(160, 76))
-	add_callback_button("CPU ON/OFF", on_cpu_toggle, Vector2(1000, 580), Vector2(190, 76))
-	add_callback_button("CONTROLE BT: ON", on_gamepad_toggle, Vector2(24, 150), Vector2(240, 64))
+func setup_select(on_cpu_toggle: Callable, on_gamepad_toggle: Callable, on_previous_page: Callable, on_next_page: Callable) -> void:
+	var previous := add_callback_button("◀", on_previous_page, Vector2(18, 320), Vector2(104, 116))
+	previous.add_theme_font_size_override("font_size", 54)
+	previous.tooltip_text = "Página anterior"
+	var next := add_callback_button("▶", on_next_page, Vector2(1158, 320), Vector2(104, 116))
+	next.add_theme_font_size_override("font_size", 54)
+	next.tooltip_text = "Próxima página"
+	add_callback_button("CPU: ON/OFF", on_cpu_toggle, Vector2(24, 150), Vector2(190, 62))
+	add_callback_button("CONTROLE BT", on_gamepad_toggle, Vector2(236, 150), Vector2(210, 62))
+	add_action_button("CONFIRMAR", "p1_punch", Vector2(520, 610), Vector2(240, 66))
 
 func show_game_over(on_rematch: Callable, on_back: Callable) -> void:
 	for b in game_over_buttons:
