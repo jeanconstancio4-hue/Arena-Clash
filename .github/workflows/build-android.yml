@@ -65,9 +65,44 @@ jobs:
             exit 1
           fi
           PROJECT_DIR="$(realpath "$(dirname "$PROJECT_FILE")")"
-          if [ -d "arena_clash" ]; then
-            cp -a arena_clash/. "$PROJECT_DIR"/
+          # Keep the current project from the ZIP; overlay only the corrected character data.
+          if [ -f "arena_clash/scripts/character_data.gd" ]; then
+            cp arena_clash/scripts/character_data.gd "$PROJECT_DIR/scripts/character_data.gd"
           fi
+
+          # Add clear, large page-navigation arrows to the character selection screen.
+          python3 - "$PROJECT_DIR" <<'PY'
+          from pathlib import Path
+          import sys
+
+          root = Path(sys.argv[1])
+          controls = root / "scripts/mobile_controls.gd"
+          source = controls.read_text(encoding="utf-8")
+          old_buttons = (
+              '\tadd_callback_button("PÁG. ANTERIOR", on_prev_page, Vector2(500, 580), Vector2(150, 76))\\n'
+              '\tadd_callback_button("PÁG. SEGUINTE", on_next_page, Vector2(660, 580), Vector2(150, 76))'
+          )
+          new_buttons = (
+              '\tvar prev_page_button := add_callback_button("◀", on_prev_page, Vector2(24, 310), Vector2(104, 112))\\n'
+              '\tprev_page_button.add_theme_font_size_override("font_size", 52)\\n'
+              '\tprev_page_button.tooltip_text = "Página anterior"\\n'
+              '\tvar next_page_button := add_callback_button("▶", on_next_page, Vector2(1152, 310), Vector2(104, 112))\\n'
+              '\tnext_page_button.add_theme_font_size_override("font_size", 52)\\n'
+              '\tnext_page_button.tooltip_text = "Próxima página"'
+          )
+          if old_buttons not in source:
+              raise SystemExit("Não foi possível localizar os botões de paginação originais.")
+          controls.write_text(source.replace(old_buttons, new_buttons), encoding="utf-8")
+
+          selection = root / "scripts/select_screen.gd"
+          source = selection.read_text(encoding="utf-8")
+          old_hint = 'UiText.txt(self, Vector2(1240, 116), "TAB OU LB/RB: TROCAR PÁGINA", 14, Color("a0a8d0"), 2)'
+          new_hint = 'UiText.txt(self, Vector2(1240, 116), "USE AS SETAS PARA TROCAR", 14, Color("a0a8d0"), 2)'
+          if old_hint not in source:
+              raise SystemExit("Não foi possível localizar a instrução de paginação.")
+          selection.write_text(source.replace(old_hint, new_hint), encoding="utf-8")
+          print("Setas de navegação entre páginas aplicadas.")
+          PY
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Configure Android export
