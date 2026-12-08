@@ -231,6 +231,31 @@ jobs:
       - name: Import Godot project
         run: godot --verbose --headless --editor --path "$PROJECT_DIR" --quit
 
+      - name: Runtime smoke test and collect project diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/arena-diagnostics"
+          cp "$PROJECT_DIR/project.godot" "$GITHUB_WORKSPACE/arena-diagnostics/"
+          cp -R "$PROJECT_DIR/scenes" "$GITHUB_WORKSPACE/arena-diagnostics/" 2>/dev/null || true
+          cp -R "$PROJECT_DIR/scripts" "$GITHUB_WORKSPACE/arena-diagnostics/" 2>/dev/null || true
+          find "$PROJECT_DIR" -maxdepth 3 -type f | sort > "$GITHUB_WORKSPACE/arena-diagnostics/file-list.txt"
+          set +e
+          godot --verbose --headless --path "$PROJECT_DIR" --quit-after 8 2>&1 | tee "$GITHUB_WORKSPACE/arena-diagnostics/runtime-smoke.log"
+          GODOT_EXIT=${PIPESTATUS[0]}
+          set -e
+          echo "Godot runtime smoke exit: $GODOT_EXIT"
+          grep -nE "SCRIPT ERROR|Parse Error|ERROR:|Failed loading|Invalid call|Node not found" "$GITHUB_WORKSPACE/arena-diagnostics/runtime-smoke.log" || true
+
+      - name: Upload runtime diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arena-Clash-Runtime-Diagnostics
+          path: arena-diagnostics/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Export APK
         run: |
           echo "Validando exportação Android com Godot 4.3"
