@@ -65,45 +65,10 @@ jobs:
             exit 1
           fi
           PROJECT_DIR="$(realpath "$(dirname "$PROJECT_FILE")")"
-          # Keep the current project from the ZIP; overlay only the corrected character data.
-          if [ -f "arena_clash/scripts/character_data.gd" ]; then
-            cp arena_clash/scripts/character_data.gd "$PROJECT_DIR/scripts/character_data.gd"
-          fi
-
-          # Add clear, large page-navigation arrows to the character selection screen.
-          python3 - "$PROJECT_DIR" <<'PY'
-          from pathlib import Path
-          import sys
-
-          root = Path(sys.argv[1])
-          controls = root / "scripts/mobile_controls.gd"
-          lines = controls.read_text(encoding="utf-8").splitlines()
-          prev = next((i for i, line in enumerate(lines) if "add_callback_button" in line and "on_prev_page" in line), None)
-          nxt = next((i for i, line in enumerate(lines) if "add_callback_button" in line and "on_next_page" in line), None)
-          if prev is None or nxt is None:
-              raise SystemExit("Não encontrei as funções de navegação on_prev_page/on_next_page em mobile_controls.gd")
-          indent = lines[prev][:len(lines[prev]) - len(lines[prev].lstrip())]
-          lines[prev] = indent + 'var prev_page_button := add_callback_button("◀", on_prev_page, Vector2(24, 310), Vector2(104, 112))'
-          lines[prev + 1:prev + 1] = [
-              indent + 'prev_page_button.add_theme_font_size_override("font_size", 52)',
-              indent + 'prev_page_button.tooltip_text = "Página anterior"',
-          ]
-          if nxt > prev:
-              nxt += 2
-          indent_next = lines[nxt][:len(lines[nxt]) - len(lines[nxt].lstrip())]
-          lines[nxt] = indent_next + 'var next_page_button := add_callback_button("▶", on_next_page, Vector2(1152, 310), Vector2(104, 112))'
-          lines[nxt + 1:nxt + 1] = [
-              indent_next + 'next_page_button.add_theme_font_size_override("font_size", 52)',
-              indent_next + 'next_page_button.tooltip_text = "Próxima página"',
-          ]
-          controls.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
-
-          selection = root / "scripts/select_screen.gd"
-          source = selection.read_text(encoding="utf-8")
-          source = source.replace("TAB OU LB/RB: TROCAR PÁGINA", "USE AS SETAS PARA TROCAR")
-          selection.write_text(source, encoding="utf-8")
-          print("Setas de navegação entre páginas aplicadas.")
-          PY
+          # Use the versioned, reviewed gameplay scripts from the repository.
+          cp arena_clash/scripts/character_data.gd "$PROJECT_DIR/scripts/character_data.gd"
+          cp arena_clash/scripts/select_screen.gd "$PROJECT_DIR/scripts/select_screen.gd"
+          cp arena_clash/scripts/mobile_controls.gd "$PROJECT_DIR/scripts/mobile_controls.gd"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Configure Android export
