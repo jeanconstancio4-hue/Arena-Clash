@@ -69,6 +69,7 @@ jobs:
           cp arena_clash/scripts/character_data.gd "$PROJECT_DIR/scripts/character_data.gd"
           cp arena_clash/scripts/select_screen.gd "$PROJECT_DIR/scripts/select_screen.gd"
           cp arena_clash/scripts/mobile_controls.gd "$PROJECT_DIR/scripts/mobile_controls.gd"
+          cp arena_clash/scripts/input_setup.gd "$PROJECT_DIR/scripts/input_setup.gd"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Inspect scene transition scripts
@@ -245,7 +246,11 @@ jobs:
           GODOT_EXIT=${PIPESTATUS[0]}
           set -e
           echo "Godot runtime smoke exit: $GODOT_EXIT"
-          grep -nE "SCRIPT ERROR|Parse Error|ERROR:|Failed loading|Invalid call|Node not found" "$GITHUB_WORKSPACE/arena-diagnostics/runtime-smoke.log" || true
+          grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Invalid access|Invalid call|Node not found" "$GITHUB_WORKSPACE/arena-diagnostics/runtime-smoke.log" || true
+          if [ "$GODOT_EXIT" -ne 0 ] || grep -qE "SCRIPT ERROR|Parse Error|Failed to load script|Invalid access|Invalid call|Node not found" "$GITHUB_WORKSPACE/arena-diagnostics/runtime-smoke.log"; then
+            echo "ERRO: o teste de execução encontrou falhas de script. APK não será exportado."
+            exit 1
+          fi
 
       - name: Upload runtime diagnostics
         if: always()
