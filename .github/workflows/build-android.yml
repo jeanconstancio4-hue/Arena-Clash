@@ -71,6 +71,15 @@ jobs:
           cp arena_clash/scripts/mobile_controls.gd "$PROJECT_DIR/scripts/mobile_controls.gd"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Inspect scene transition scripts
+        shell: bash
+        run: |
+          echo "=== PROJECT SETTINGS ==="
+          cat "$PROJECT_DIR/project.godot"
+          echo "=== MAIN SCRIPT ==="
+          find "$PROJECT_DIR" -name main.gd -o -name select_screen.gd -o -name game.gd | while read f; do echo "--- $f ---"; cat "$f"; done
+          echo "=== MAIN AND FIGHT SCENES ==="
+          find "$PROJECT_DIR" -name main.tscn -o -name fight.tscn -o -name arena.tscn | while read f; do echo "--- $f ---"; cat "$f"; done
       - name: Configure Android export
         shell: bash
         run: |
